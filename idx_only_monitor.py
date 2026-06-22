@@ -221,7 +221,10 @@ def main():
             browser.close()
 
     if not entries:
-        log("WARNING: Tidak ada entri terbaca dari IDX kali ini.")
+        log("WARNING: Tidak ada entri terbaca dari IDX kali ini (mungkin diblokir Cloudflare).")
+        # Tetap simpan state supaya file seen_entries_idx.json selalu ada
+        # dan workflow git commit tidak gagal karena file tidak ditemukan
+        save_state(state)
         return
 
     new_entries = [e for e in entries if e["id"] not in seen_ids]
