@@ -2,12 +2,13 @@ name: IDX Keterbukaan Informasi Monitor
 
 on:
   schedule:
-    # Jalan setiap 5 menit, Senin-Jumat, jam 06:00-17:55 WIB (WIB = UTC+7)
-    # Cron GitHub Actions pakai UTC, jadi jam 06:00 WIB = 23:00 UTC (hari sebelumnya)
-    # dan jam 18:00 WIB = 11:00 UTC
-    - cron: '*/5 23 * * 0-4'   # 23:00-23:55 UTC = 06:00-06:55 WIB (Min-Kam -> Senin-Jumat WIB)
-    - cron: '*/5 0-10 * * 1-5' # 00:00-10:55 UTC = 07:00-17:55 WIB (Senin-Jumat)
-  workflow_dispatch: # bisa juga dijalankan manual dari tab Actions
+    # Jalan setiap 5 menit, Senin-Jumat, jam 06:00-18:00 WIB (UTC+7)
+    # Cron GitHub Actions pakai UTC:
+    #   06:00 WIB = 23:00 UTC (hari sebelumnya)
+    #   18:00 WIB = 11:00 UTC
+    - cron: '*/5 23 * * 0-4'    # 23:00-23:55 UTC = 06:00-06:55 WIB
+    - cron: '*/5 0-10 * * 1-5'  # 00:00-10:55 UTC = 07:00-17:55 WIB
+  workflow_dispatch:             # bisa dijalankan manual dari tab Actions
 
 jobs:
   monitor:
@@ -18,14 +19,12 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: 'pip'
+          # cache dihapus — tidak pakai requirements.txt di repo ini
 
       - name: Install Python dependencies
         run: pip install playwright requests
@@ -44,6 +43,5 @@ jobs:
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add seen_entries_idx.json
-          # hanya commit kalau ada perubahan (baseline baru / entri baru)
           git diff --cached --quiet || git commit -m "chore: update seen_entries_idx.json [skip ci]"
           git push
