@@ -2,31 +2,28 @@ name: IDX Keterbukaan Informasi Monitor
 
 on:
   schedule:
-    # Jalan setiap 5 menit, Senin-Jumat, jam 06:00-18:00 WIB (UTC+7)
-    # Cron GitHub Actions pakai UTC:
-    #   06:00 WIB = 23:00 UTC (hari sebelumnya)
-    #   18:00 WIB = 11:00 UTC
-    - cron: '*/5 23 * * 0-4'    # 23:00-23:55 UTC = 06:00-06:55 WIB
-    - cron: '*/5 0-10 * * 1-5'  # 00:00-10:55 UTC = 07:00-17:55 WIB
-  workflow_dispatch:             # bisa dijalankan manual dari tab Actions
+    - cron: '*/5 23 * * 0-4'
+    - cron: '*/5 0-10 * * 1-5'
+  workflow_dispatch:
 
 jobs:
   monitor:
     runs-on: ubuntu-latest
     permissions:
-      contents: write  # diperlukan untuk commit state file balik ke repo
+      contents: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          # cache dihapus — tidak pakai requirements.txt di repo ini
 
-      - name: Install Python dependencies
+      - name: Install dependencies
         run: pip install playwright requests
 
       - name: Install Playwright Chromium
@@ -42,6 +39,11 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add seen_entries_idx.json
-          git diff --cached --quiet || git commit -m "chore: update seen_entries_idx.json [skip ci]"
-          git push
+          git pull --rebase origin ${{ github.ref_name }} || true
+          if [ -f seen_entries_idx.json ]; then
+            git add seen_entries_idx.json
+            git diff --cached --quiet || git commit -m "chore: update state [skip ci]"
+            git push origin ${{ github.ref_name }}
+          else
+            echo "seen_entries_idx.json tidak ditemukan, skip commit."
+          fi
